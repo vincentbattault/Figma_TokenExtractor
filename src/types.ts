@@ -100,6 +100,7 @@ export type CollectionSummary = {
 export type UIToPluginMessage =
   | { type: 'list-collections' }
   | { type: 'export'; collectionIds: string[] }
+  | { type: 'close' }
 
 export type PluginToUIMessage =
   | { type: 'collections'; collections: CollectionSummary[]; fileName: string }
