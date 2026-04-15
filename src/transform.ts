@@ -2,6 +2,7 @@ import type {
   VariableInput,
   TransformInput,
   TransformOutput,
+  ExportMetadata,
   Node,
   GroupNode,
   TokenNode,
@@ -68,16 +69,17 @@ export function transform(input: TransformInput): TransformOutput {
 
   const tokens: Node[] = sortTree(assembleTree(tokenNodes))
 
-  const json = JSON.stringify({ tokens }, null, 2)
+  const metadata: ExportMetadata = {
+    exportedAt: new Date().toISOString(),
+    timestamp: Date.now(),
+    version: VERSION,
+    generator: GENERATOR,
+  }
+  const json = JSON.stringify({ metadata, tokens }, null, 2)
   const sizeKB = Math.round((new TextEncoder().encode(json).length / 1024) * 10) / 10
 
   return {
-    metadata: {
-      exportedAt: new Date().toISOString(),
-      timestamp: Date.now(),
-      version: VERSION,
-      generator: GENERATOR,
-    },
+    metadata,
     tokens,
     stats: {
       tokenCount: tokenNodes.length,

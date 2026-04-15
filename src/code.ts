@@ -62,6 +62,10 @@ async function runExport(selectedIds: string[]) {
   const varById = new Map<string, Variable>()
   for (const v of variables) varById.set(v.id, v)
 
+  // Build id → VariableCollection lookup for default-mode fallback
+  const collectionsById = new Map<string, VariableCollection>()
+  for (const c of collections) collectionsById.set(c.id, c)
+
   const collectionsInput: CollectionInput[] = collections.map((c) => ({
     id: c.id,
     name: c.name,
@@ -70,7 +74,9 @@ async function runExport(selectedIds: string[]) {
     variableIds: [...c.variableIds],
   }))
 
-  const variablesInput: VariableInput[] = variables.map((v) => toVariableInput(v, varById, collections))
+  const variablesInput: VariableInput[] = variables.map((v) =>
+    toVariableInput(v, varById, collectionsById),
+  )
 
   const result = transform({
     collections: collectionsInput,
@@ -100,9 +106,9 @@ async function runExport(selectedIds: string[]) {
 function toVariableInput(
   v: Variable,
   varById: Map<string, Variable>,
-  collections: VariableCollection[],
+  collectionsById: Map<string, VariableCollection>,
 ): VariableInput {
-  const collection = collections.find((c) => c.id === v.variableCollectionId)
+  const collection = collectionsById.get(v.variableCollectionId)
   const modeIds = collection ? collection.modes.map((m) => m.modeId) : []
 
   const resolvedByMode: Record<string, ResolvedLiteral> = {}
@@ -117,7 +123,7 @@ function toVariableInput(
       if (directTarget) {
         aliasTargetNameByMode[modeId] = directTarget.name
       }
-      const literal = resolveAliasChain(raw, modeId, varById, 0)
+      const literal = resolveAliasChain(raw, modeId, varById, collectionsById, 0)
       if (literal !== undefined) resolvedByMode[modeId] = literal
       continue
     }
@@ -150,6 +156,7 @@ function resolveAliasChain(
   alias: VariableAlias,
   modeId: string,
   varById: Map<string, Variable>,
+  collectionsById: Map<string, VariableCollection>,
   depth: number,
 ): ResolvedLiteral | undefined {
   if (depth >= MAX_ALIAS_DEPTH) return undefined
@@ -157,26 +164,31 @@ function resolveAliasChain(
   if (!target) return undefined
   const targetVal = target.valuesByMode[modeId]
   if (targetVal === undefined) {
-    // Target may use a different mode set — try its default mode
-    const defaults = Object.values(target.valuesByMode)
-    if (defaults.length === 0) return undefined
-    return resolveInnerValue(defaults[0], varById, depth + 1)
+    // Target uses a different mode set — use its collection's default mode
+    const targetCollection = collectionsById.get(target.variableCollectionId)
+    if (!targetCollection) return undefined
+    const fallbackVal = target.valuesByMode[targetCollection.defaultModeId]
+    if (fallbackVal === undefined) return undefined
+    return resolveInnerValue(fallbackVal, varById, collectionsById, depth + 1)
   }
-  return resolveInnerValue(targetVal, varById, depth + 1, modeId)
+  return resolveInnerValue(targetVal, varById, collectionsById, depth + 1, modeId)
 }
 
 function resolveInnerValue(
   val: VariableValue,
   varById: Map<string, Variable>,
+  collectionsById: Map<string, VariableCollection>,
   depth: number,
   modeId?: string,
 ): ResolvedLiteral | undefined {
   if (isAlias(val)) {
-    if (modeId) return resolveAliasChain(val, modeId, varById, depth)
+    if (modeId) return resolveAliasChain(val, modeId, varById, collectionsById, depth)
     const target = varById.get(val.id)
     if (!target) return undefined
-    const fallback = Object.values(target.valuesByMode)[0]
-    return fallback ? resolveInnerValue(fallback, varById, depth + 1) : undefined
+    const targetCollection = collectionsById.get(target.variableCollectionId)
+    if (!targetCollection) return undefined
+    const fallback = target.valuesByMode[targetCollection.defaultModeId]
+    return fallback ? resolveInnerValue(fallback, varById, collectionsById, depth + 1) : undefined
   }
   return val as ResolvedLiteral
 }
