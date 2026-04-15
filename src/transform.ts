@@ -30,17 +30,32 @@ export function transform(input: TransformInput): TransformOutput {
     const modesOut: TokenNode['modes'] = {}
     modesOut[coll.name] = {}
 
+    let skippedModes = 0
     for (const m of coll.modes) {
       const literal = v.resolvedByMode[m.modeId]
-      if (literal === undefined) continue
+      if (literal === undefined) {
+        warnings.push(`"${v.name}" mode "${m.name}" could not be resolved`)
+        skippedModes++
+        continue
+      }
       const aliasName = v.aliasTargetNameByMode[m.modeId]
       const value = toTokenValue(v.resolvedType, literal, aliasName)
-      if (value === null) continue
+      if (value === null) {
+        warnings.push(`"${v.name}" mode "${m.name}" has unsupported value for type ${v.resolvedType}`)
+        skippedModes++
+        continue
+      }
       modesOut[coll.name][m.name] = value
       allModeIds.add(`${coll.id}:${m.modeId}`)
     }
 
-    if (Object.keys(modesOut[coll.name]).length === 0) continue
+    if (Object.keys(modesOut[coll.name]).length === 0) {
+      warnings.push(`"${v.name}" skipped: no modes could be resolved`)
+      continue
+    }
+    // Note: if skippedModes > 0 but some modes resolved, per-mode warnings
+    // were already pushed above — nothing to add here.
+    void skippedModes
 
     tokenNodes.push({
       name: lastSegment(v.name),
@@ -50,7 +65,7 @@ export function transform(input: TransformInput): TransformOutput {
     })
   }
 
-  const tokens: Node[] = assembleTree(tokenNodes)
+  const tokens: Node[] = sortTree(assembleTree(tokenNodes))
 
   const json = JSON.stringify({ tokens }, null, 2)
   const sizeKB = Math.round((new TextEncoder().encode(json).length / 1024) * 10) / 10
@@ -124,4 +139,12 @@ function assembleTree(tokenNodes: TokenNode[]): Node[] {
   }
 
   return root.children
+}
+
+function sortTree(nodes: Node[]): Node[] {
+  const sorted = [...nodes].sort((a, b) => a.name.localeCompare(b.name))
+  for (const n of sorted) {
+    if (n.type === 'group') n.children = sortTree(n.children)
+  }
+  return sorted
 }
