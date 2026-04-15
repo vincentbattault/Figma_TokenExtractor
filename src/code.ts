@@ -6,7 +6,7 @@ import type {
   VariableInput,
   ResolvedLiteral,
 } from './types.ts'
-import { transform } from './transform.ts'
+import { transform, utf8ByteLength } from './transform.ts'
 
 const WIN_WIDTH = 360
 const WIN_HEIGHT = 480
@@ -91,8 +91,8 @@ async function runExport(selectedIds: string[]) {
     2,
   )
 
-  // Recompute size with final JSON string
-  const sizeKB = Math.round((new TextEncoder().encode(json).length / 1024) * 10) / 10
+  // Recompute size with final JSON string (utf8ByteLength because TextEncoder is unavailable in Figma sandbox)
+  const sizeKB = Math.round((utf8ByteLength(json) / 1024) * 10) / 10
 
   post({
     type: 'export-result',

@@ -76,7 +76,8 @@ export function transform(input: TransformInput): TransformOutput {
     generator: GENERATOR,
   }
   const json = JSON.stringify({ metadata, tokens }, null, 2)
-  const sizeKB = Math.round((new TextEncoder().encode(json).length / 1024) * 10) / 10
+  // Figma's QuickJS sandbox has no TextEncoder — approximate via UTF-8 byte count.
+  const sizeKB = Math.round((utf8ByteLength(json) / 1024) * 10) / 10
 
   return {
     metadata,
@@ -150,4 +151,22 @@ function sortTree(nodes: Node[]): Node[] {
     if (n.type === 'group') n.children = sortTree(n.children)
   }
   return sorted
+}
+
+/**
+ * UTF-8 byte length of a string. Replacement for `new TextEncoder().encode(s).length`
+ * — Figma's plugin sandbox (QuickJS) does not expose `TextEncoder`.
+ */
+export function utf8ByteLength(s: string): number {
+  let n = 0
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i)
+    if (code < 0x80) n += 1
+    else if (code < 0x800) n += 2
+    else if (code >= 0xd800 && code <= 0xdbff) {
+      n += 4
+      i++ // skip low surrogate
+    } else n += 3
+  }
+  return n
 }

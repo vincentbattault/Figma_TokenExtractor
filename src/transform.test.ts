@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { transform } from './transform.ts'
+import { transform, utf8ByteLength } from './transform.ts'
 import type { CollectionInput, VariableInput, TransformInput, GroupNode, TokenNode } from './types.ts'
 import type { Node } from './types.ts'
 
@@ -334,4 +334,26 @@ test('transform: all modes unresolved → token omitted entirely, warning collec
   assert.equal(out.tokens.length, 0)
   assert.equal(out.stats.tokenCount, 0)
   assert.ok(out.warnings.some((w) => w.includes('broken')))
+})
+
+// --- utf8ByteLength ---
+
+test('utf8ByteLength: pure ASCII → same as .length', () => {
+  assert.equal(utf8ByteLength('hello'), 5)
+  assert.equal(utf8ByteLength(''), 0)
+})
+
+test('utf8ByteLength: 2-byte chars', () => {
+  assert.equal(utf8ByteLength('é'), 2) // U+00E9
+  assert.equal(utf8ByteLength('café'), 5) // 3 ASCII + 2
+})
+
+test('utf8ByteLength: 3-byte chars', () => {
+  assert.equal(utf8ByteLength('€'), 3) // U+20AC
+  assert.equal(utf8ByteLength('✓'), 3) // U+2713
+})
+
+test('utf8ByteLength: 4-byte chars (surrogate pairs)', () => {
+  assert.equal(utf8ByteLength('🎉'), 4) // U+1F389
+  assert.equal(utf8ByteLength('a🎉b'), 6) // 1 + 4 + 1
 })
