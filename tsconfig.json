@@ -12,6 +12,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "resolveJsonModule": true,
+    "lib": ["es2017", "dom"],
     "types": ["@figma/plugin-typings", "node"]
   },
   "include": ["src/**/*.ts"]
