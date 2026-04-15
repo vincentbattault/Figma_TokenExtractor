@@ -166,3 +166,48 @@ $('closeBtn').addEventListener('click', () => {
 
 // Request collections on load
 postToPlugin({ type: 'list-collections' })
+
+// --- Copy ---
+$('copyBtn').addEventListener('click', async () => {
+  if (state.kind !== 'result') return
+  const btn = $('copyBtn') as HTMLButtonElement
+  try {
+    await navigator.clipboard.writeText(state.json)
+    flash(btn, 'Copied ✓', 2000)
+  } catch {
+    flash(btn, 'Copy failed — use Download', 3000)
+  }
+})
+
+// --- Download ---
+$('downloadBtn').addEventListener('click', () => {
+  if (state.kind !== 'result') return
+  const btn = $('downloadBtn') as HTMLButtonElement
+  try {
+    const blob = new Blob([state.json], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${sanitizeFileName(state.fileName)}-tokens.json`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch {
+    flash(btn, 'Download failed — use Copy', 3000)
+  }
+})
+
+function flash(btn: HTMLButtonElement, text: string, ms: number) {
+  const original = btn.textContent
+  btn.textContent = text
+  btn.disabled = true
+  setTimeout(() => {
+    btn.textContent = original
+    btn.disabled = false
+  }, ms)
+}
+
+function sanitizeFileName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9_\-]+/g, '_').replace(/^_+|_+$/g, '') || 'figma'
+}
