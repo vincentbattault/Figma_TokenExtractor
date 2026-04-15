@@ -1,0 +1,18 @@
+{
+  "name": "token-extractor",
+  "version": "0.1.0",
+  "description": "Export Figma Variables to a structured JSON file for AI-assisted coding.",
+  "private": true,
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "watch": "node esbuild.config.mjs --watch",
+    "test": "node --test --import tsx src/color.test.ts src/transform.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.106.0",
+    "esbuild": "^0.24.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
