@@ -1,9 +1,9 @@
 import type { RGBA } from './types.ts'
 
 /**
- * Convertit une couleur RGBA Figma (canaux 0..1) en chaîne hexadécimale.
- * Retourne "#RRGGBB" quand alpha === 1, sinon "#RRGGBBAA".
- * Retourne "#000000" si un canal est NaN/Infinity (entrée malformée).
+ * Converts a Figma RGBA color (channels 0..1) to a hex string.
+ * Returns "#RRGGBB" when alpha === 1, otherwise "#RRGGBBAA".
+ * Returns "#000000" if any channel is NaN/Infinity (malformed input).
  */
 export function rgbaToHex(color: RGBA): string {
   const channels = [color.r, color.g, color.b, color.a]
@@ -21,6 +21,6 @@ export function rgbaToHex(color: RGBA): string {
 
   const aValue = Math.max(0, Math.min(1, color.a))
   if (aValue === 1) return `#${r}${g}${b}`
-  const a = hex2(to255(color.a))
+  const a = hex2(to255(aValue))
   return `#${r}${g}${b}${a}`
 }
