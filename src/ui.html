@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>/* INLINE_CSS */</style>
+  </head>
+  <body>
+    <main id="app" class="state-loading" aria-live="polite">
+      <section class="home" hidden>
+        <header>
+          <h1>Token Extractor</h1>
+          <p class="summary" id="summary">Loading variables…</p>
+        </header>
+
+        <details class="advanced">
+          <summary>Select collections</summary>
+          <ul class="collection-list" id="collectionList"></ul>
+        </details>
+
+        <footer>
+          <button type="button" class="primary" id="exportBtn" disabled>
+            Export all
+          </button>
+        </footer>
+      </section>
+
+      <section class="result" hidden>
+        <header>
+          <p class="success" id="resultSummary"></p>
+          <p class="warnings" id="warningsLine" hidden></p>
+        </header>
+        <pre class="preview" id="preview"></pre>
+        <footer class="result-actions">
+          <button type="button" id="copyBtn">Copy</button>
+          <button type="button" id="downloadBtn">Download .json</button>
+          <button type="button" class="link" id="backBtn">← Back</button>
+        </footer>
+      </section>
+
+      <section class="error" hidden>
+        <p id="errorMsg"></p>
+        <button type="button" id="closeBtn">Close</button>
+      </section>
+    </main>
+
+    <script>/* INLINE_JS */</script>
+  </body>
+</html>

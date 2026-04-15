@@ -1,0 +1,59 @@
+* { box-sizing: border-box; }
+
+:root {
+  color-scheme: light dark;
+  --fg: #222;
+  --fg-muted: #666;
+  --bg: #fff;
+  --border: #e5e5e5;
+  --primary: #0d99ff;
+  --primary-fg: #fff;
+  --warn: #b68f00;
+  --error: #d94141;
+  --code-bg: #f6f6f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #eee;
+    --fg-muted: #aaa;
+    --bg: #2c2c2c;
+    --border: #3a3a3a;
+    --code-bg: #1f1f1f;
+    --primary: #4cc2ff;
+    --primary-fg: #0b0b0b;
+  }
+}
+
+body { margin: 0; font: 12px/1.5 -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; color: var(--fg); background: var(--bg); }
+main { display: flex; flex-direction: column; height: 100vh; padding: 12px; gap: 12px; }
+
+h1 { font-size: 14px; margin: 0 0 4px; }
+.summary { margin: 0; color: var(--fg-muted); }
+
+.home, .result, .error { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+section[hidden] { display: none !important; }
+
+.advanced { border: 1px solid var(--border); border-radius: 4px; padding: 8px; }
+.advanced summary { cursor: pointer; user-select: none; }
+.collection-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.collection-list label { display: flex; gap: 6px; align-items: center; }
+.collection-list .meta { color: var(--fg-muted); font-size: 11px; margin-left: auto; }
+
+button { cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--fg); padding: 6px 10px; border-radius: 4px; font: inherit; }
+button:hover:not(:disabled) { border-color: var(--fg-muted); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+button.link { border: 0; background: transparent; color: var(--fg-muted); padding: 6px 0; }
+
+footer { display: flex; gap: 8px; }
+.result-actions { flex-wrap: wrap; }
+
+.preview { flex: 1; overflow: auto; background: var(--code-bg); padding: 8px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; margin: 0; white-space: pre; }
+
+.success { margin: 0; color: var(--fg); }
+.warnings { margin: 0; color: var(--warn); font-size: 11px; }
+.warnings ul { margin: 4px 0 0 16px; padding: 0; }
+
+.error { justify-content: center; align-items: center; text-align: center; color: var(--error); }
+
+.app-state-loading .home, .app-state-loading .result, .app-state-loading .error { display: none; }
