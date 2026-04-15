@@ -1,17 +1,57 @@
-import type { TransformInput, TransformOutput, Node } from './types.ts'
+import type {
+  VariableInput,
+  TransformInput,
+  TransformOutput,
+  Node,
+  TokenNode,
+  TokenValue,
+} from './types.ts'
+import { rgbaToHex } from './color.ts'
 
 const VERSION = '1.0.0'
 const GENERATOR = 'Token Extractor'
 
 export function transform(input: TransformInput): TransformOutput {
-  const tokens: Node[] = []
+  const { collections, variables, selectedCollectionIds } = input
   const warnings: string[] = []
 
-  // Filtering, alias resolution, tree assembly, and sorting are implemented
-  // incrementally in subsequent tasks. This skeleton only handles the
-  // empty-input case and returns a well-formed TransformOutput.
+  const selectedSet = new Set(selectedCollectionIds)
+  const collectionsById = new Map(collections.map((c) => [c.id, c]))
 
-  const json = JSON.stringify({ metadata: null, tokens }, null, 2)
+  const tokenNodes: TokenNode[] = []
+  const allModeIds = new Set<string>()
+
+  for (const v of variables) {
+    if (!selectedSet.has(v.collectionId)) continue
+    const coll = collectionsById.get(v.collectionId)
+    if (!coll) continue
+
+    const modesOut: TokenNode['modes'] = {}
+    modesOut[coll.name] = {}
+
+    for (const m of coll.modes) {
+      const literal = v.resolvedByMode[m.modeId]
+      if (literal === undefined) continue
+      const aliasName = v.aliasTargetNameByMode[m.modeId]
+      const value = toTokenValue(v.resolvedType, literal, aliasName)
+      if (value === null) continue
+      modesOut[coll.name][m.name] = value
+      allModeIds.add(`${coll.id}:${m.modeId}`)
+    }
+
+    if (Object.keys(modesOut[coll.name]).length === 0) continue
+
+    tokenNodes.push({
+      name: lastSegment(v.name),
+      type: 'token',
+      path: v.name,
+      modes: modesOut,
+    })
+  }
+
+  const tokens: Node[] = tokenNodes // Tree assembly added in a later task
+
+  const json = JSON.stringify({ tokens }, null, 2)
   const sizeKB = Math.round((new TextEncoder().encode(json).length / 1024) * 10) / 10
 
   return {
@@ -23,11 +63,40 @@ export function transform(input: TransformInput): TransformOutput {
     },
     tokens,
     stats: {
-      tokenCount: 0,
-      collectionCount: input.selectedCollectionIds.length,
-      modeCount: 0,
+      tokenCount: tokenNodes.length,
+      collectionCount: new Set(tokenNodes.flatMap((t) => Object.keys(t.modes))).size,
+      modeCount: allModeIds.size,
       sizeKB,
     },
     warnings,
   }
+}
+
+function toTokenValue(
+  type: VariableInput['resolvedType'],
+  literal: unknown,
+  aliasName: string | undefined,
+): TokenValue | null {
+  const base = aliasName ? { primitiveName: aliasName } : {}
+  switch (type) {
+    case 'COLOR':
+      if (typeof literal !== 'object' || literal === null) return null
+      return { hex: rgbaToHex(literal as any), ...base }
+    case 'FLOAT':
+      if (typeof literal !== 'number') return null
+      return { value: literal, ...base }
+    case 'STRING':
+      if (typeof literal !== 'string') return null
+      return { value: literal, ...base }
+    case 'BOOLEAN':
+      if (typeof literal !== 'boolean') return null
+      return { value: literal, ...base }
+    default:
+      return null
+  }
+}
+
+function lastSegment(name: string): string {
+  const i = name.lastIndexOf('/')
+  return i === -1 ? name : name.slice(i + 1)
 }
