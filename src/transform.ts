@@ -3,6 +3,7 @@ import type {
   TransformInput,
   TransformOutput,
   Node,
+  GroupNode,
   TokenNode,
   TokenValue,
 } from './types.ts'
@@ -49,7 +50,7 @@ export function transform(input: TransformInput): TransformOutput {
     })
   }
 
-  const tokens: Node[] = tokenNodes // Tree assembly added in a later task
+  const tokens: Node[] = assembleTree(tokenNodes)
 
   const json = JSON.stringify({ tokens }, null, 2)
   const sizeKB = Math.round((new TextEncoder().encode(json).length / 1024) * 10) / 10
@@ -99,4 +100,28 @@ function toTokenValue(
 function lastSegment(name: string): string {
   const i = name.lastIndexOf('/')
   return i === -1 ? name : name.slice(i + 1)
+}
+
+function assembleTree(tokenNodes: TokenNode[]): Node[] {
+  const root: GroupNode = { name: '__root__', type: 'group', children: [] }
+
+  for (const tn of tokenNodes) {
+    const segments = tn.path.split('/')
+    const tokenName = segments.pop()!
+    let cursor = root
+
+    for (const seg of segments) {
+      let existing = cursor.children.find(
+        (c) => c.type === 'group' && c.name === seg,
+      ) as GroupNode | undefined
+      if (!existing) {
+        existing = { name: seg, type: 'group', children: [] }
+        cursor.children.push(existing)
+      }
+      cursor = existing
+    }
+    cursor.children.push({ ...tn, name: tokenName })
+  }
+
+  return root.children
 }
