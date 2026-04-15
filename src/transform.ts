@@ -6,6 +6,7 @@ import type {
   GroupNode,
   TokenNode,
   TokenValue,
+  RGBA,
 } from './types.ts'
 import { rgbaToHex } from './color.ts'
 
@@ -97,7 +98,7 @@ function toTokenValue(
   switch (type) {
     case 'COLOR':
       if (typeof literal !== 'object' || literal === null) return null
-      return { hex: rgbaToHex(literal as any), ...base }
+      return { hex: rgbaToHex(literal as RGBA), ...base }
     case 'FLOAT':
       if (typeof literal !== 'number') return null
       return { value: literal, ...base }
@@ -121,7 +122,7 @@ function assembleTree(tokenNodes: TokenNode[]): Node[] {
   const root: GroupNode = { name: '__root__', type: 'group', children: [] }
 
   for (const tn of tokenNodes) {
-    const segments = tn.path.split('/')
+    const segments = tn.path.split('/').filter((s) => s !== '')
     const tokenName = segments.pop()!
     let cursor = root
 
